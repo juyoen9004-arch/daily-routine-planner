@@ -1,15 +1,15 @@
 /* 오늘의 루틴 플래너 — 서비스 워커 (오프라인 캐시 + 최신 페이지 우선) */
-const CACHE = 'routine-planner-v11';
+const CACHE = 'routine-planner-v12';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.webmanifest?v=11',
-  './favicon.svg?v=11',
-  './icon-192.png?v=11',
-  './icon-512.png?v=11',
-  './icon-maskable-192.png?v=11',
-  './icon-maskable-512.png?v=11',
-  './apple-touch-icon.png?v=11'
+  './manifest.webmanifest?v=12',
+  './favicon.svg?v=12',
+  './icon-192.png?v=12',
+  './icon-512.png?v=12',
+  './icon-maskable-192.png?v=12',
+  './icon-maskable-512.png?v=12',
+  './apple-touch-icon.png?v=12'
 ];
 
 self.addEventListener('install', (event) => {

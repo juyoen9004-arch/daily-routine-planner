@@ -2128,6 +2128,8 @@
      완성된 시간표: 할 일 순서 바꾸기 (끌기 손잡이 ⋮⋮ 하나로 통일)
      - 손잡이는 touch-action:none 이라 손으로 잡고 끌 때만 화면이 안 스크롤된다
      - 행의 나머지 영역을 터치하면 평소처럼 페이지가 스크롤된다
+     - 끌고 있는 동안 잡은 칸(행) 전체가 손가락·마우스를 따라 움직이고,
+       다른 할 일 칸들은 transform 으로 실시간 자리를 비켜 준다 (삽입선 없음)
      ============================================================ */
   .f-drag {
     display: inline-flex;
@@ -2145,6 +2147,7 @@
   .f-drag svg { display: block; pointer-events: none; }
   body.flex-dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
   body.flex-dragging * { cursor: grabbing !important; }
+  body.flex-dragging { overflow-x: hidden; }
 
   /* ---- 종이 세이지 ---- */
   #viewPaperWrap .t-row { position: relative; }
@@ -2171,26 +2174,18 @@
     line-height: 1;
   }
   #viewPaperWrap .t-moves .t-edit::after { inset: 0; }
-  #viewPaperWrap .t-row.is-flex-dragging { opacity: 0.55; }
-  #viewPaperWrap .t-row.is-flex-dragging .t-card {
+  /* 자리를 비켜 주는 할 일 칸 — 180ms 동안 부드럽게 밀려나고 돌아온다 */
+  #viewPaperWrap .t-row.flex-shift { transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  /* 끌고 있는 칸 — 손가락을 그대로 따라가며 떠 있는 느낌(그림자 + 살짝 선명한 테두리) */
+  #viewPaperWrap .t-row.is-flex-dragging {
+    z-index: 30;
     background: #FFFFFF;
-    border-radius: 6px;
-    box-shadow: 0 8px 20px rgba(24, 24, 27, 0.14);
+    border-radius: 8px;
+    border-bottom-color: transparent;
+    box-shadow: 0 14px 30px rgba(24, 24, 27, 0.16), 0 2px 5px rgba(24, 24, 27, 0.08), 0 0 0 1.5px #5B7E6B;
+    transition: none;
+    will-change: transform;
   }
-  #viewPaperWrap .t-row.drop-before::before,
-  #viewPaperWrap .t-row.drop-after::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 3px;
-    border-radius: 2px;
-    background: #5B7E6B;
-    z-index: 6;
-    pointer-events: none;
-  }
-  #viewPaperWrap .t-row.drop-before::before { top: -2px; }
-  #viewPaperWrap .t-row.drop-after::after { bottom: -2px; }
 
   /* ---- 소프트 퍼플 · 다크 라임 ---- */
   .tl-row { position: relative; }
@@ -2212,26 +2207,34 @@
   html[data-theme="dark"] .tl-moves .f-drag { color: #737380; }
   html[data-theme="dark"] .tl-moves .f-drag:active { color: #C6F432; }
   html[data-theme="purple"] .tl-row.current .tl-moves .f-drag { color: rgba(255, 255, 255, 0.72); }
-  .tl-row.is-flex-dragging { opacity: 0.55; }
-  .tl-row.is-flex-dragging .tl-body {
-    box-shadow: 0 10px 22px rgba(99, 54, 232, 0.22);
-    transform: translateY(-1px);
+  .tl-row.flex-shift { transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  html[data-theme="purple"] .tl-row.is-flex-dragging {
+    z-index: 30;
+    background: #FFFFFF;
+    border-radius: 14px;
+    border-bottom-color: transparent;
+    box-shadow: 0 14px 30px rgba(99, 54, 232, 0.24), 0 0 0 1.5px #7C4DFF;
+    transition: none;
+    will-change: transform;
   }
-  html[data-theme="dark"] .tl-row.is-flex-dragging .tl-body { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55); }
-  .tl-row.drop-before::before,
-  .tl-row.drop-after::after {
-    content: '';
-    position: absolute;
-    left: 56px;
-    right: 0;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--maccent);
-    z-index: 6;
-    pointer-events: none;
+  html[data-theme="purple"] .tl-row.current.is-flex-dragging {
+    background: linear-gradient(135deg, #7C4DFF 0%, #6336E8 100%);
+    box-shadow: 0 14px 30px rgba(99, 54, 232, 0.32), 0 0 0 1.5px #4B22C9;
   }
-  .tl-row.drop-before::before { top: -2px; }
-  .tl-row.drop-after::after { bottom: -2px; }
+  html[data-theme="dark"] .tl-row.is-flex-dragging {
+    z-index: 30;
+    transition: none;
+    will-change: transform;
+  }
+  html[data-theme="dark"] .tl-row.is-flex-dragging .tl-body {
+    background: #1D1D24;
+    border-color: #B4A7FF;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65);
+  }
+  html[data-theme="dark"] .tl-row.current.is-flex-dragging .tl-body {
+    border-color: #C6F432;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65), 0 0 0 1.5px rgba(198, 244, 50, 0.85);
+  }
 
   /*
      좁은 화면: 끌기 손잡이는 제목 오른쪽 한 자리에 붙여 행 높이를 그대로 둔다
@@ -3926,12 +3929,19 @@
 
   /* ------------------------------------------------------------
      완성된 시간표: 할 일 순서 바꾸기 로직 (끌기 하나로 통일)
-       - 끌기(마우스·터치 공통, Pointer Events): ⋮⋮ 손잡이를 잡고 다른 할 일 위/아래로 드롭
-       - 바뀐 순서는 dayData.flexOrder(dp_<date>_data)에 저장되고 buildPlan()이 그 순서대로 다시 배치
-       - 고정 일정과 기상/취침 앵커는 끌기·이동 대상이 아니며 드롭할 때도 건너뛴다
+       - ⋮⋮ 손잡이를 5px 넘게 끌면(포인터·터치 공통, Pointer Events) 잡은 칸(행) 전체가
+         손가락·마우스를 그대로 따라 움직인다 (translate3d + 살짝 확대)
+       - 드래그 시작 시 모든 할 일 행의 위치를 스냅샷으로 찍고,
+         잡은 칸의 세로 중심이 다른 할 일 행의 중심을 넘어가면 그 순서로 미리보기 순서를 바꾼 뒤
+         사이의 할 일 칸들을 transform(180ms)으로 비켜 세운다 — 삽입선은 쓰지 않는다
+       - 고정 일정·기상/취침 앵커·여유 시간 칸은 이동하지 않고 제자리에 잠겨 있다
+       - 손을 떼면 실시간으로 보이던 순서 그대로 dayData.flexOrder(dp_<date>_data)에 저장하고
+         buildPlan()이 그 순서대로 시간을 자동 재배치해 다시 그린다
+       - 취소(pointercancel·Escape)하면 모든 transform 을 원위치로 되돌린다
      ------------------------------------------------------------ */
   var suppressFlexClickUntil = 0;   // 끌기가 끝난 직후 생기는 클릭을 무시
   var flexDrag = null;
+  var FLEX_SHIFT_CLASS = 'flex-shift';
 
   function currentFlexRows() {
     return buildPlan().rows.filter(function(r) { return r.kind === 'flex'; });
@@ -3958,30 +3968,6 @@
     render();
   }
 
-  function reorderFlexRow(dragId, targetId, after) {
-    if (!dragId || !targetId || dragId === targetId) return;
-    var ids = currentFlexRows().map(function(r) { return r.id; });
-    var from = ids.indexOf(dragId);
-    if (from < 0 || ids.indexOf(targetId) < 0) return;
-    ids.splice(from, 1);
-    var ti = ids.indexOf(targetId);
-    ids.splice(after ? ti + 1 : ti, 0, dragId);
-    var unchanged = ids.join('\u0001') === currentFlexRows().map(function(r) { return r.id; }).join('\u0001');
-    if (unchanged) return;
-    setFlexOrder(ids);
-  }
-
-  function previewFlexIds(ids, dragId, targetId, after) {
-    var out = ids.slice();
-    var from = out.indexOf(dragId);
-    if (from < 0) return null;
-    out.splice(from, 1);
-    var ti = out.indexOf(targetId);
-    if (ti < 0) return null;
-    out.splice(after ? ti + 1 : ti, 0, dragId);
-    return out;
-  }
-
   function clearFlexOrderForBuild() {
     if (dayData.flexOrder || dayData.flexChunkDur) {
       delete dayData.flexOrder;
@@ -3990,39 +3976,67 @@
     }
   }
 
-  function flexDropTarget(clientY) {
-    if (!flexDrag) return null;
-    var rows = flexDrag.rows;
-    var best = null;
-    for (var i = 0; i < rows.length; i++) {
-      var el = rows[i];
-      if (el === flexDrag.rowEl) continue;
-      var rect = el.getBoundingClientRect();
-      if (rect.height < 4) continue;
-      if (clientY < rect.top + rect.height / 2) { best = { el: el, after: false }; break; }
-      best = { el: el, after: true };
-    }
-    if (!best) return null;
-    return { el: best.el, id: best.el.getAttribute('data-flex-row'), after: best.after };
+  function flexScrollY() {
+    return window.pageYOffset || document.documentElement.scrollTop || 0;
   }
 
-  function updateFlexDropIndicator() {
-    if (!flexDrag) return;
-    if (flexDrag.targetEl) {
-      flexDrag.targetEl.classList.remove('drop-before', 'drop-after');
-      flexDrag.targetEl = null;
-      flexDrag.targetId = null;
-      flexDrag.after = false;
+  /* 드래그 시작 시 모든 할 일 행의 문서 기준 위치 스냅샷(rect.top · height · centerY).
+     스크롤이 일어나도 문서 좌표는 그대로라 비교 기준으로 계속 쓴다. */
+  function snapshotFlexRows(rows) {
+    var sy = flexScrollY();
+    return rows.map(function(el) {
+      var r = el.getBoundingClientRect();
+      var top = r.top + sy;
+      return { el: el, id: el.getAttribute('data-flex-row'), top: top, height: r.height, center: top + r.height / 2 };
+    });
+  }
+
+  /* 잡은 칸의 세로 중심(activeCenter)이 다른 할 일 행의 중심을 넘어가면 그 순서로 미리보기 순서를 만든다.
+     index 는 잡은 칸이 들어갈 새 순번(0부터)이다. */
+  function flexPreviewAt(fd, activeCenterDoc) {
+    var ins = 0;
+    for (var i = 0; i < fd.snaps.length; i++) {
+      var s = fd.snaps[i];
+      if (s.el === fd.rowEl) continue;
+      if (activeCenterDoc > s.center) ins++;
     }
-    if (!flexDrag.active) return;
-    var t = flexDropTarget(flexDrag.lastY);
-    if (!t) return;
-    var next = previewFlexIds(flexDrag.ids, flexDrag.rowId, t.id, t.after);
-    if (!next || next.join('\u0001') === flexDrag.ids.join('\u0001')) return; /* 지금 자리 그대로면 표시하지 않는다 */
-    t.el.classList.add(t.after ? 'drop-after' : 'drop-before');
-    flexDrag.targetEl = t.el;
-    flexDrag.targetId = t.id;
-    flexDrag.after = t.after;
+    var order = [];
+    for (var j = 0; j < fd.snaps.length; j++) {
+      if (fd.snaps[j].el !== fd.rowEl) order.push(fd.snaps[j].id);
+    }
+    order.splice(ins, 0, fd.rowId);
+    return { index: ins, order: order };
+  }
+
+  /* 드래그 중 화면 갱신
+     - 잡은 칸: 손가락·마우스를 그대로 따라 움직인다 (translate3d + 살짝 확대)
+     - 다른 할 일 칸: 새 순번의 자리(원래 그 순번 칸의 세로 위치)로 transform 이동 → 180ms 전환
+     - 고정 일정·기상/취침 앵커·여유 시간 칸은 건드리지 않는다 */
+  function updateFlexDragVisual(clientY) {
+    if (!flexDrag || !flexDrag.active) return;
+    var fd = flexDrag;
+    /* 문서 기준 이동량 = 포인터 이동 + 그 사이 스크롤된 양 (화면에서는 포인터를 그대로 따라간다) */
+    var dy = (clientY - fd.startY) + (flexScrollY() - fd.startScrollY);
+    fd.dy = dy;
+    fd.rowEl.style.transform = 'translate3d(0,' + dy.toFixed(1) + 'px,0) scale(1.015)';
+
+    var dragSnap = fd.snaps[fd.dragIdx];
+    var prev = flexPreviewAt(fd, dragSnap.center + dy);
+    if (prev.index !== fd.targetIdx) {
+      fd.targetIdx = prev.index;
+      fd.orderIds = prev.order;
+    }
+    for (var i = 0; i < fd.snaps.length; i++) {
+      var s = fd.snaps[i];
+      if (s.el === fd.rowEl) continue;
+      var p = fd.orderIds.indexOf(s.id);
+      var delta = fd.snaps[p].top - s.top;   // 새 자리(원래 그 순번 칸의 세로 위치) - 원래 자리
+      if (Math.abs(delta) < 0.5) {
+        if (s.el.style.transform) s.el.style.transform = '';
+      } else {
+        s.el.style.transform = 'translate3d(0,' + delta.toFixed(1) + 'px,0)';
+      }
+    }
   }
 
   function flexAutoScrollTick() {
@@ -4035,7 +4049,7 @@
     else if (y > vh - edge) dy = Math.min(14, Math.max(4, (y - (vh - edge)) / 4));
     if (dy !== 0) {
       window.scrollBy(0, dy);
-      updateFlexDropIndicator();
+      updateFlexDragVisual(flexDrag.lastY);
     }
   }
 
@@ -4055,23 +4069,41 @@
       rowId: rowEl.getAttribute('data-flex-row'),
       rows: rows,
       ids: rows.map(function(el) { return el.getAttribute('data-flex-row'); }),
+      snaps: null,
+      dragIdx: -1,
+      targetIdx: -1,
+      orderIds: null,
+      dy: 0,
       startX: e.clientX,
       startY: e.clientY,
       lastY: e.clientY,
+      startScrollY: 0,
       active: false,
-      targetEl: null,
-      targetId: null,
-      after: false,
       autoTimer: null
     };
   }
 
   function activateFlexDrag() {
     if (!flexDrag || flexDrag.active) return;
-    flexDrag.active = true;
-    flexDrag.rowEl.classList.add('is-flex-dragging');
+    var fd = flexDrag;
+    fd.startScrollY = flexScrollY();
+    fd.snaps = snapshotFlexRows(fd.rows);
+    fd.dragIdx = -1;
+    for (var i = 0; i < fd.snaps.length; i++) {
+      if (fd.snaps[i].el === fd.rowEl) { fd.dragIdx = i; break; }
+    }
+    if (fd.dragIdx < 0) return;
+    fd.targetIdx = fd.dragIdx;
+    fd.orderIds = fd.snaps.map(function(s) { return s.id; });
+    fd.dy = 0;
+    fd.active = true;
+    fd.rowEl.classList.add('is-flex-dragging');
+    for (var j = 0; j < fd.snaps.length; j++) {
+      if (fd.snaps[j].el !== fd.rowEl) fd.snaps[j].el.classList.add(FLEX_SHIFT_CLASS);
+    }
     document.body.classList.add('flex-dragging');
-    flexDrag.autoTimer = setInterval(flexAutoScrollTick, 40);
+    fd.autoTimer = setInterval(flexAutoScrollTick, 40);
+    updateFlexDragVisual(fd.lastY);
   }
 
   function endFlexDrag(commit) {
@@ -4080,17 +4112,41 @@
     flexDrag = null;
     if (st.autoTimer) clearInterval(st.autoTimer);
     document.body.classList.remove('flex-dragging');
-    st.rowEl.classList.remove('is-flex-dragging');
-    if (st.targetEl) st.targetEl.classList.remove('drop-before', 'drop-after');
     try {
       if (st.handle.releasePointerCapture && st.handle.hasPointerCapture && st.handle.hasPointerCapture(st.pointerId)) {
         st.handle.releasePointerCapture(st.pointerId);
       }
     } catch (err) {}
     if (st.active) suppressFlexClickUntil = Date.now() + 400;
-    if (commit && st.active && st.targetId) {
-      reorderFlexRow(st.rowId, st.targetId, st.after);
+    if (!st.active) return;
+
+    var nextIds = st.orderIds || [];
+    var changed = commit && nextIds.join('\u0001') !== st.ids.join('\u0001');
+    if (changed) {
+      /* 손을 떼면 실시간으로 보이던 순서 그대로 저장 — buildPlan() 이 시간을 다시 배치하고 render() 가 다시 그린다 */
+      st.rowEl.classList.remove('is-flex-dragging');
+      st.rowEl.style.transform = '';
+      for (var i = 0; i < st.snaps.length; i++) {
+        st.snaps[i].el.classList.remove(FLEX_SHIFT_CLASS);
+        st.snaps[i].el.style.transform = '';
+      }
+      setFlexOrder(nextIds);
+      return;
     }
+    /* 순서가 그대로이거나 취소(pointercancel·Escape) — 모든 칸을 부드럽게 원위치로 되돌린다 */
+    st.rowEl.classList.remove('is-flex-dragging');
+    st.rowEl.classList.add(FLEX_SHIFT_CLASS);
+    st.rowEl.style.transform = '';
+    for (var j = 0; j < st.snaps.length; j++) {
+      if (st.snaps[j].el !== st.rowEl) st.snaps[j].el.style.transform = '';
+    }
+    setTimeout(function() {
+      st.rowEl.classList.remove(FLEX_SHIFT_CLASS);
+      for (var k = 0; k < st.snaps.length; k++) {
+        st.snaps[k].el.classList.remove(FLEX_SHIFT_CLASS);
+        if (st.snaps[k].el.style.transform) st.snaps[k].el.style.transform = '';
+      }
+    }, 220);
   }
 
   document.addEventListener('pointerdown', function(e) {
@@ -4107,11 +4163,11 @@
     if (!flexDrag.active) {
       var dx = e.clientX - flexDrag.startX;
       var dy = e.clientY - flexDrag.startY;
-      if (dx * dx + dy * dy < 25) return; /* 살짝 흔들리기 전까지는 단순 탭으로 본다 */
+      if (dx * dx + dy * dy < 25) return; /* 5px 넘게 움직이기 전에는 단순 탭으로 본다 */
       activateFlexDrag();
     }
     if (e.cancelable) e.preventDefault();
-    updateFlexDropIndicator();
+    updateFlexDragVisual(e.clientY);
   }, { passive: false });
 
   document.addEventListener('pointerup', function(e) {
@@ -4122,6 +4178,14 @@
   document.addEventListener('pointercancel', function(e) {
     if (!flexDrag || e.pointerId !== flexDrag.pointerId) return;
     endFlexDrag(false);
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (!flexDrag || !flexDrag.active) return;
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      e.preventDefault();
+      endFlexDrag(false);
+    }
   });
 
   document.addEventListener('contextmenu', function(e) {
