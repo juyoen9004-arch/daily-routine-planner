@@ -2123,6 +2123,128 @@
     #viewModern .m-wrap.is-plan-collapsed > .m-routine-block { grid-column: 2; grid-row: 1; }
     #viewModern .m-wrap.is-plan-collapsed .m-routine-title { margin-top: 16px; }
   }
+
+  /* ============================================================
+     완성된 시간표: 할 일 순서 바꾸기 (끌기 손잡이 ⋮⋮ 하나로 통일)
+     - 손잡이는 touch-action:none 이라 손으로 잡고 끌 때만 화면이 안 스크롤된다
+     - 행의 나머지 영역을 터치하면 평소처럼 페이지가 스크롤된다
+     ============================================================ */
+  .f-drag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    cursor: grab;
+  }
+  .f-drag:active { cursor: grabbing; }
+  .f-drag svg { display: block; pointer-events: none; }
+  body.flex-dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+  body.flex-dragging * { cursor: grabbing !important; }
+
+  /* ---- 종이 세이지 ---- */
+  #viewPaperWrap .t-row { position: relative; }
+  #viewPaperWrap .t-moves {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    margin-top: 1px;
+  }
+  #viewPaperWrap .t-moves .f-drag {
+    width: 30px;
+    height: 32px;
+    color: #B4C2B9;
+  }
+  #viewPaperWrap .t-moves .f-drag::after { content: ''; position: absolute; inset: -6px -2px; }
+  #viewPaperWrap .t-moves .f-drag:active { color: #5B7E6B; }
+  #viewPaperWrap .t-moves .t-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 27px;
+    height: 32px;
+    padding: 0 2px;
+    line-height: 1;
+  }
+  #viewPaperWrap .t-moves .t-edit::after { inset: 0; }
+  #viewPaperWrap .t-row.is-flex-dragging { opacity: 0.55; }
+  #viewPaperWrap .t-row.is-flex-dragging .t-card {
+    background: #FFFFFF;
+    border-radius: 6px;
+    box-shadow: 0 8px 20px rgba(24, 24, 27, 0.14);
+  }
+  #viewPaperWrap .t-row.drop-before::before,
+  #viewPaperWrap .t-row.drop-after::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: #5B7E6B;
+    z-index: 6;
+    pointer-events: none;
+  }
+  #viewPaperWrap .t-row.drop-before::before { top: -2px; }
+  #viewPaperWrap .t-row.drop-after::after { bottom: -2px; }
+
+  /* ---- 소프트 퍼플 · 다크 라임 ---- */
+  .tl-row { position: relative; }
+  .tl-moves {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  .tl-moves .f-drag {
+    width: 32px;
+    height: 40px;
+    border-radius: 8px;
+    color: #A99BD4;
+  }
+  .tl-moves .f-drag::after { content: ''; position: absolute; inset: -4px -6px; }
+  .tl-moves .f-drag:active { color: #5B2ED6; }
+  html[data-theme="dark"] .tl-moves .f-drag { color: #737380; }
+  html[data-theme="dark"] .tl-moves .f-drag:active { color: #C6F432; }
+  html[data-theme="purple"] .tl-row.current .tl-moves .f-drag { color: rgba(255, 255, 255, 0.72); }
+  .tl-row.is-flex-dragging { opacity: 0.55; }
+  .tl-row.is-flex-dragging .tl-body {
+    box-shadow: 0 10px 22px rgba(99, 54, 232, 0.22);
+    transform: translateY(-1px);
+  }
+  html[data-theme="dark"] .tl-row.is-flex-dragging .tl-body { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55); }
+  .tl-row.drop-before::before,
+  .tl-row.drop-after::after {
+    content: '';
+    position: absolute;
+    left: 56px;
+    right: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--maccent);
+    z-index: 6;
+    pointer-events: none;
+  }
+  .tl-row.drop-before::before { top: -2px; }
+  .tl-row.drop-after::after { bottom: -2px; }
+
+  /*
+     좁은 화면: 끌기 손잡이는 제목 오른쪽 한 자리에 붙여 행 높이를 그대로 둔다
+     (손가락이 닿는 면적은 margin-right 음수로 카드 여백까지 넓혀 준다)
+  */
+  @media (max-width: 640px) {
+    html[data-theme="purple"] .tl-row[data-flex-row] .tl-body { gap: 6px; }
+    html[data-theme="dark"] .tl-row[data-flex-row] .tl-body { gap: 8px; }
+    html[data-theme="purple"] .tl-moves,
+    html[data-theme="dark"] .tl-moves { margin-right: -10px; }
+    html[data-theme="purple"] .tl-moves .f-drag,
+    html[data-theme="dark"] .tl-moves .f-drag { width: 28px; height: 34px; }
+  }
 </style>
 </head>
 <body>
@@ -2582,7 +2704,9 @@
 
   /* ------------------------------------------------------------
      Data model — 기존 localStorage 키 구조 그대로 유지
-       dp_<date>_data        : { wake, sleep, fixed:[], flex:[] }
+       dp_<date>_data        : { wake, sleep, fixed:[], flex:[],
+                                 flexOrder?: [placed row id, ...],      (순서 바꾸기로 저장한 할 일 순서 — 없으면 스마트 자동 배치)
+                                 flexChunkDur?: { 'rowId__p1': 분 } }  (분할 조각별 길이 — flexOrder와 함께 저장)
        dp_<date>_done_<id>   : '1' | '0'
        dp_initialized        : '1'
        dp_theme              : 'paper' | 'purple' | 'dark'
@@ -2699,6 +2823,11 @@
     var placed = [];
     var unplaced = [];
 
+    /* 사용자가 끌기로 직접 정한 순서(flexOrder)가 있으면
+       그 순서대로 앞 시간부터 차례대로 다시 배치한다 (고정 일정·기상/취침은 건너뜀) */
+    var orderList = (Object.prototype.toString.call(dayData.flexOrder) === '[object Array]' && dayData.flexOrder.length) ? dayData.flexOrder : null;
+    var orderMode = !!orderList;
+
     function clipGap(g, lo, hi) {
       var gs = Math.max(g.s, lo);
       var ge = Math.min(g.e, hi);
@@ -2759,6 +2888,7 @@
        noFallback: 통째 배치일 때는 선호 시간대만 본다 — 선호 시간대에 못 들어가면
        다른 시간대로 옮기지 않고 unplaced로 두어 사용자에게 분할 여부를 묻는다. */
     function scopesFor(prefKey, opts) {
+      if (orderMode) return [ { lo: activeStart, hi: activeEnd, dir: 'fwd' } ];
       var withFallback = !(opts && opts.noFallback);
       var t12 = Math.min(720, activeEnd);
       var t18 = Math.min(1080, activeEnd);
@@ -2881,30 +3011,122 @@
 
     /* 긴 할 일(dur >= 60) 먼저 — 같은 rank면 긴 것부터. 그다음 짧은 할 일(rank 순). */
     var flexAll = (dayData.flex || []).map(function(t, i) { return { task: t, i: i, dur: taskDur(t) }; });
-    var longTasks = flexAll.filter(function(x) { return x.dur >= 60; }).sort(function(a, b) {
-      var d = prefInfo(a.task.cat).rank - prefInfo(b.task.cat).rank;
-      return d !== 0 ? d : ((b.dur - a.dur) || (a.i - b.i));
-    });
-    var shortTasks = flexAll.filter(function(x) { return x.dur < 60; }).sort(function(a, b) {
-      var d = prefInfo(a.task.cat).rank - prefInfo(b.task.cat).rank;
-      return d !== 0 ? d : (a.i - b.i);
-    });
-    var queue = longTasks.concat(shortTasks);
 
-    queue.forEach(function(entry, idx) {
-      var task = entry.task;
-      var prefKey = normalizePref(task.cat);
-      var tips = TIPS[prefKey] || TIPS.any;
-      var tip = tips[idx % tips.length];
-      var dur = entry.dur;
+    if (orderMode) {
+      /* ---- 사용자가 정한 순서(flexOrder)대로 재배치 ----
+         - flexOrder의 값은 시간표에 놓인 항목의 id (분할 조각은 'flxx__p1'처럼 조각별 id)
+         - 앞 시간부터 차례대로 빈 시간에 넣는다: 여백 10분 우선 → 부족하면 0분까지 축소
+         - 고정 일정·기상/취침은 workGaps 바깥이라 자연스럽게 건너뛴다 (겹침 없음)
+         - 순서 목록에 없는 새 할 일은 기존 순서 뒤에 이어 붙인다 */
+      var flexById = {};
+      flexAll.forEach(function(x) { flexById[x.task.id] = x; });
+      var storedChunkDur = (dayData.flexChunkDur && typeof dayData.flexChunkDur === 'object') ? dayData.flexChunkDur : {};
+      var units = [];
+      var ordered = {};
+      orderList.forEach(function(oid) {
+        if (typeof oid !== 'string') return;
+        var mm = /^(.*)__p(\d+)$/.exec(oid);
+        var fx = mm ? flexById[mm[1]] : flexById[oid];
+        if (!fx) return;
+        var task = fx.task;
+        if (mm) {
+          if (task.split !== true) return;
+          var cd = Number(storedChunkDur[oid]);
+          units.push({ kind: 'chunk', id: oid, task: task, partNo: Number(mm[2]) || 0, dur: (cd > 0 ? Math.round(cd) : null) });
+        } else {
+          if (ordered[task.id]) return;
+          if (task.split === true) units.push({ kind: 'splitTask', id: task.id, task: task });
+          else units.push({ kind: 'whole', id: task.id, task: task, dur: fx.dur });
+        }
+        ordered[task.id] = true;
+      });
 
-      if (task.split === true) {
-        placeSplit(task, prefKey, dur, tip);
-        return;
-      }
-      if (placeWhole(task, prefKey, dur, tip)) return;
-      unplaced.push({ id: task.id, title: task.title, dur: dur, cat: prefKey, canSplit: true });
-    });
+      /* 분할 조각 길이: 저장값이 없거나 할 일 시간이 수정됐으면 합계를 할 일 시간에 맞춘다 */
+      var chunkGroups = {};
+      units.forEach(function(u) {
+        if (u.kind !== 'chunk') return;
+        (chunkGroups[u.task.id] = chunkGroups[u.task.id] || []).push(u);
+      });
+      Object.keys(chunkGroups).forEach(function(fid) {
+        var g = chunkGroups[fid];
+        var total = taskDur(flexById[fid].task);
+        var sum = 0;
+        g.forEach(function(u) { if (u.dur) sum += u.dur; });
+        if (sum <= 0) {
+          var base = Math.max(10, Math.floor(total / g.length));
+          g.forEach(function(u, ui) { u.dur = (ui === g.length - 1) ? Math.max(10, total - base * (g.length - 1)) : base; });
+        } else if (sum !== total) {
+          var lastU = g[g.length - 1];
+          lastU.dur = Math.max(10, lastU.dur + (total - sum));
+        }
+        g.forEach(function(u, ui) { if (!u.partNo) u.partNo = ui + 1; });
+      });
+
+      /* 순서에 없는(새로 담은) 할 일은 뒤에 이어 붙인다 */
+      flexAll.forEach(function(x) {
+        if (ordered[x.task.id]) return;
+        if (x.task.split === true) units.push({ kind: 'splitTask', id: x.task.id, task: x.task });
+        else units.push({ kind: 'whole', id: x.task.id, task: x.task, dur: x.dur });
+      });
+
+      units.forEach(function(u, idx) {
+        var task = u.task;
+        var prefKey = normalizePref(task.cat);
+        var tips = TIPS[prefKey] || TIPS.any;
+        var tip = tips[idx % tips.length];
+
+        if (u.kind === 'splitTask') {
+          placeSplit(task, prefKey, taskDur(task), tip);
+          return;
+        }
+        var dur = u.dur;
+        var slot = pickForward(dur, activeStart, activeEnd, GAP_BUFFER) || pickForward(dur, activeStart, activeEnd, 0);
+        if (!slot) {
+          if (u.kind === 'chunk') unplaced.push({ id: task.id, title: task.title, dur: dur, cat: prefKey, remainder: true, canSplit: false });
+          else unplaced.push({ id: task.id, title: task.title, dur: dur, cat: prefKey, canSplit: task.split !== true });
+          return;
+        }
+        workGaps[slot.gi].booked.push({ s: slot.s, e: slot.e });
+        if (u.kind === 'chunk') {
+          var cg = chunkGroups[task.id] || [];
+          var cn = cg.length || 1;
+          placed.push({
+            id: cn > 1 ? u.id : task.id,
+            flexId: task.id,
+            s: slot.s, e: slot.e, dur: dur,
+            title: cn > 1 ? (task.title + ' (' + u.partNo + '/' + cn + ')') : task.title,
+            cat: prefKey, tip: tip
+          });
+        } else {
+          placed.push({ id: task.id, flexId: task.id, s: slot.s, e: slot.e, dur: dur, title: task.title, cat: prefKey, tip: tip });
+        }
+      });
+    } else {
+      var longTasks = flexAll.filter(function(x) { return x.dur >= 60; }).sort(function(a, b) {
+        var d = prefInfo(a.task.cat).rank - prefInfo(b.task.cat).rank;
+        return d !== 0 ? d : ((b.dur - a.dur) || (a.i - b.i));
+      });
+      var shortTasks = flexAll.filter(function(x) { return x.dur < 60; }).sort(function(a, b) {
+        var d = prefInfo(a.task.cat).rank - prefInfo(b.task.cat).rank;
+        return d !== 0 ? d : (a.i - b.i);
+      });
+      var queue = longTasks.concat(shortTasks);
+
+      queue.forEach(function(entry, idx) {
+        var task = entry.task;
+        var prefKey = normalizePref(task.cat);
+        var tips = TIPS[prefKey] || TIPS.any;
+        var tip = tips[idx % tips.length];
+        var dur = entry.dur;
+
+        if (task.split === true) {
+          placeSplit(task, prefKey, dur, tip);
+          return;
+        }
+        if (placeWhole(task, prefKey, dur, tip)) return;
+        unplaced.push({ id: task.id, title: task.title, dur: dur, cat: prefKey, canSplit: true });
+      });
+    }
 
     var rows = [];
     rows.push({
@@ -2975,6 +3197,18 @@
     return '· ' + esc(u.title) + ' (' + fmtDur(u.dur) + (u.remainder ? ' 남음' : '') + ')';
   }
 
+  /* ------------------------------------------------------------
+     완성된 시간표 — 할 일 순서 바꾸기 (끌기 손잡이 ⋮⋮ 하나로 통일)
+     ------------------------------------------------------------ */
+  var ICON_DRAG = '<svg viewBox="0 0 10 16" width="9" height="15" aria-hidden="true">' +
+    '<circle cx="2.6" cy="2.6" r="1.35" fill="currentColor"/><circle cx="7.4" cy="2.6" r="1.35" fill="currentColor"/>' +
+    '<circle cx="2.6" cy="8" r="1.35" fill="currentColor"/><circle cx="7.4" cy="8" r="1.35" fill="currentColor"/>' +
+    '<circle cx="2.6" cy="13.4" r="1.35" fill="currentColor"/><circle cx="7.4" cy="13.4" r="1.35" fill="currentColor"/></svg>';
+
+  function dragHandleHtml(rowId) {
+    return '<span class="f-drag" data-flex-drag="' + esc(rowId) + '" aria-hidden="true" title="끌어서 순서 바꾸기">' + ICON_DRAG + '</span>';
+  }
+
   function renderPaper(plan) {
     $('datePicker').value = currentDate;
     $('wakeTime').value = dayData.wake || '07:00';
@@ -3034,6 +3268,7 @@
     plan.rows.forEach(function(r) {
       var row = document.createElement('div');
       row.className = 't-row';
+      if (r.kind === 'flex') row.setAttribute('data-flex-row', r.id);
 
       if (r.kind === 'free') {
         row.innerHTML =
@@ -3063,7 +3298,10 @@
       if (r.kind === 'fixed') {
         toolsHtml += '<button type="button" class="t-edit" data-edit-fixed="' + esc(r.id) + '" aria-label="' + esc(r.title) + ' 수정">수정</button>';
       } else if (r.kind === 'flex') {
-        toolsHtml += '<button type="button" class="t-edit" data-edit-flex="' + esc(r.flexId || r.id) + '" aria-label="' + esc(r.title) + ' 수정">수정</button>';
+        toolsHtml += '<span class="t-moves">' +
+          dragHandleHtml(r.id) +
+          '<button type="button" class="t-edit" data-edit-flex="' + esc(r.flexId || r.id) + '" aria-label="' + esc(r.title) + ' 수정">수정</button>' +
+        '</span>';
       }
 
       row.innerHTML =
@@ -3314,7 +3552,13 @@
       tl.innerHTML = items.map(function(r) {
         var done = isDone(currentDate, r.id);
         var isCur = r.id === currentId;
-        return '<div class="tl-row' + (done ? ' done' : '') + (isCur ? ' current' : '') + '" data-toggle="' + esc(r.id) + '" role="checkbox" aria-checked="' + done + '" tabindex="0">' +
+        var tlMoves = '';
+        if (r.kind === 'flex') {
+          tlMoves = '<span class="tl-moves">' + dragHandleHtml(r.id) + '</span>';
+        }
+        return '<div class="tl-row' + (done ? ' done' : '') + (isCur ? ' current' : '') + '" data-toggle="' + esc(r.id) + '"' +
+          (r.kind === 'flex' ? ' data-flex-row="' + esc(r.id) + '"' : '') +
+          ' role="checkbox" aria-checked="' + done + '" tabindex="0">' +
           '<div class="tl-time">' + toHHMM(r.s) + '</div>' +
           '<div class="tl-main">' +
             '<div class="tl-rail"><span class="tl-line"></span><span class="tl-node">' + (done ? CHECK_SVG : '') + '</span></div>' +
@@ -3322,6 +3566,7 @@
               badgeHtml(r.title, 'tl-badge') +
               '<span class="tl-title">' + esc(r.title) + '</span>' +
               (isCur ? '<span class="tl-play" aria-hidden="true">' + PLAY_SVG + '</span>' : '') +
+              tlMoves +
             '</div>' +
           '</div>' +
         '</div>';
@@ -3536,6 +3781,8 @@
   $('clearDayBtn').addEventListener('click', function() {
     dayData.fixed = [];
     dayData.flex = [];
+    delete dayData.flexOrder;
+    delete dayData.flexChunkDur;
     saveDay(currentDate, dayData);
     render();
   });
@@ -3558,6 +3805,8 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   $('collapseSetupBtn').addEventListener('click', function() {
+    // ‘루틴 만들기’를 다시 누르면 직접 바꾼 순서를 비우고 스마트 자동 배치로 다시 계산한다
+    clearFlexOrderForBuild();
     var pending = buildPlan().unplaced.filter(function(u) { return u.canSplit; });
     if (pending.length > 0) { openSplitPrompt(pending, paperBuildProceed); return; }
     paperBuildProceed();
@@ -3622,6 +3871,8 @@
   });
 
   $('mBuildBtn').addEventListener('click', function() {
+    // ‘루틴 만들기’를 다시 누르면 직접 바꾼 순서를 비우고 스마트 자동 배치로 다시 계산한다
+    clearFlexOrderForBuild();
     var pending = buildPlan().unplaced.filter(function(u) { return u.canSplit; });
     if (pending.length > 0) { openSplitPrompt(pending, function() { setCollapsedModern(true); }); return; }
     setCollapsedModern(true);
@@ -3655,6 +3906,9 @@
   $('mAddFlex').addEventListener('click', function() { openFlexSheet(null); });
 
   $('mTimeline').addEventListener('click', function(e) {
+    /* 순서 바꾸기 손잡이 클릭은 완료 체크로 이어지지 않게 막는다 */
+    if (e.target.closest('[data-flex-drag]')) return;
+    if (Date.now() < suppressFlexClickUntil) return;
     var row = e.target.closest('[data-toggle]');
     if (!row) return;
     toggleDone(currentDate, row.getAttribute('data-toggle'));
@@ -3662,11 +3916,216 @@
   });
   $('mTimeline').addEventListener('keydown', function(e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target.closest('button, [data-flex-drag]')) return;
     var row = e.target.closest('[data-toggle]');
     if (!row) return;
     e.preventDefault();
     toggleDone(currentDate, row.getAttribute('data-toggle'));
     render();
+  });
+
+  /* ------------------------------------------------------------
+     완성된 시간표: 할 일 순서 바꾸기 로직 (끌기 하나로 통일)
+       - 끌기(마우스·터치 공통, Pointer Events): ⋮⋮ 손잡이를 잡고 다른 할 일 위/아래로 드롭
+       - 바뀐 순서는 dayData.flexOrder(dp_<date>_data)에 저장되고 buildPlan()이 그 순서대로 다시 배치
+       - 고정 일정과 기상/취침 앵커는 끌기·이동 대상이 아니며 드롭할 때도 건너뛴다
+     ------------------------------------------------------------ */
+  var suppressFlexClickUntil = 0;   // 끌기가 끝난 직후 생기는 클릭을 무시
+  var flexDrag = null;
+
+  function currentFlexRows() {
+    return buildPlan().rows.filter(function(r) { return r.kind === 'flex'; });
+  }
+
+  /* 순서 목록(placed row id 배열)을 저장하고 다시 그린다.
+     분할 조각('flxx__p1')은 조각별 길이도 함께 저장해 재배치 시 그대로 쓴다. */
+  function setFlexOrder(ids) {
+    var rows = currentFlexRows();
+    var byId = {};
+    rows.forEach(function(r) { byId[r.id] = r; });
+    var out = [];
+    ids.forEach(function(id) { if (byId[id]) out.push(id); });
+    if (!out.length) return;
+    var chunkDur = {};
+    out.forEach(function(id) {
+      var r = byId[id];
+      if (r && id !== r.flexId && /__p\d+$/.test(id)) chunkDur[id] = r.dur;
+    });
+    dayData.flexOrder = out;
+    if (Object.keys(chunkDur).length) dayData.flexChunkDur = chunkDur;
+    else delete dayData.flexChunkDur;
+    saveDay(currentDate, dayData);
+    render();
+  }
+
+  function reorderFlexRow(dragId, targetId, after) {
+    if (!dragId || !targetId || dragId === targetId) return;
+    var ids = currentFlexRows().map(function(r) { return r.id; });
+    var from = ids.indexOf(dragId);
+    if (from < 0 || ids.indexOf(targetId) < 0) return;
+    ids.splice(from, 1);
+    var ti = ids.indexOf(targetId);
+    ids.splice(after ? ti + 1 : ti, 0, dragId);
+    var unchanged = ids.join('\u0001') === currentFlexRows().map(function(r) { return r.id; }).join('\u0001');
+    if (unchanged) return;
+    setFlexOrder(ids);
+  }
+
+  function previewFlexIds(ids, dragId, targetId, after) {
+    var out = ids.slice();
+    var from = out.indexOf(dragId);
+    if (from < 0) return null;
+    out.splice(from, 1);
+    var ti = out.indexOf(targetId);
+    if (ti < 0) return null;
+    out.splice(after ? ti + 1 : ti, 0, dragId);
+    return out;
+  }
+
+  function clearFlexOrderForBuild() {
+    if (dayData.flexOrder || dayData.flexChunkDur) {
+      delete dayData.flexOrder;
+      delete dayData.flexChunkDur;
+      saveDay(currentDate, dayData);
+    }
+  }
+
+  function flexDropTarget(clientY) {
+    if (!flexDrag) return null;
+    var rows = flexDrag.rows;
+    var best = null;
+    for (var i = 0; i < rows.length; i++) {
+      var el = rows[i];
+      if (el === flexDrag.rowEl) continue;
+      var rect = el.getBoundingClientRect();
+      if (rect.height < 4) continue;
+      if (clientY < rect.top + rect.height / 2) { best = { el: el, after: false }; break; }
+      best = { el: el, after: true };
+    }
+    if (!best) return null;
+    return { el: best.el, id: best.el.getAttribute('data-flex-row'), after: best.after };
+  }
+
+  function updateFlexDropIndicator() {
+    if (!flexDrag) return;
+    if (flexDrag.targetEl) {
+      flexDrag.targetEl.classList.remove('drop-before', 'drop-after');
+      flexDrag.targetEl = null;
+      flexDrag.targetId = null;
+      flexDrag.after = false;
+    }
+    if (!flexDrag.active) return;
+    var t = flexDropTarget(flexDrag.lastY);
+    if (!t) return;
+    var next = previewFlexIds(flexDrag.ids, flexDrag.rowId, t.id, t.after);
+    if (!next || next.join('\u0001') === flexDrag.ids.join('\u0001')) return; /* 지금 자리 그대로면 표시하지 않는다 */
+    t.el.classList.add(t.after ? 'drop-after' : 'drop-before');
+    flexDrag.targetEl = t.el;
+    flexDrag.targetId = t.id;
+    flexDrag.after = t.after;
+  }
+
+  function flexAutoScrollTick() {
+    if (!flexDrag || !flexDrag.active) return;
+    var y = flexDrag.lastY;
+    var edge = 72;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var dy = 0;
+    if (y < edge) dy = -Math.min(14, Math.max(4, (edge - y) / 4));
+    else if (y > vh - edge) dy = Math.min(14, Math.max(4, (y - (vh - edge)) / 4));
+    if (dy !== 0) {
+      window.scrollBy(0, dy);
+      updateFlexDropIndicator();
+    }
+  }
+
+  function startFlexDrag(e, handle) {
+    var container = handle.closest('#timeline, #mTimeline');
+    var rowEl = handle.closest('[data-flex-row]');
+    if (!container || !rowEl) return;
+    var rows = Array.prototype.slice.call(container.querySelectorAll('[data-flex-row]'));
+    if (rows.length < 2) return;
+    e.preventDefault();
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    flexDrag = {
+      pointerId: e.pointerId,
+      handle: handle,
+      container: container,
+      rowEl: rowEl,
+      rowId: rowEl.getAttribute('data-flex-row'),
+      rows: rows,
+      ids: rows.map(function(el) { return el.getAttribute('data-flex-row'); }),
+      startX: e.clientX,
+      startY: e.clientY,
+      lastY: e.clientY,
+      active: false,
+      targetEl: null,
+      targetId: null,
+      after: false,
+      autoTimer: null
+    };
+  }
+
+  function activateFlexDrag() {
+    if (!flexDrag || flexDrag.active) return;
+    flexDrag.active = true;
+    flexDrag.rowEl.classList.add('is-flex-dragging');
+    document.body.classList.add('flex-dragging');
+    flexDrag.autoTimer = setInterval(flexAutoScrollTick, 40);
+  }
+
+  function endFlexDrag(commit) {
+    if (!flexDrag) return;
+    var st = flexDrag;
+    flexDrag = null;
+    if (st.autoTimer) clearInterval(st.autoTimer);
+    document.body.classList.remove('flex-dragging');
+    st.rowEl.classList.remove('is-flex-dragging');
+    if (st.targetEl) st.targetEl.classList.remove('drop-before', 'drop-after');
+    try {
+      if (st.handle.releasePointerCapture && st.handle.hasPointerCapture && st.handle.hasPointerCapture(st.pointerId)) {
+        st.handle.releasePointerCapture(st.pointerId);
+      }
+    } catch (err) {}
+    if (st.active) suppressFlexClickUntil = Date.now() + 400;
+    if (commit && st.active && st.targetId) {
+      reorderFlexRow(st.rowId, st.targetId, st.after);
+    }
+  }
+
+  document.addEventListener('pointerdown', function(e) {
+    var handle = e.target.closest ? e.target.closest('[data-flex-drag]') : null;
+    if (!handle) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (flexDrag) return;
+    startFlexDrag(e, handle);
+  });
+
+  document.addEventListener('pointermove', function(e) {
+    if (!flexDrag || e.pointerId !== flexDrag.pointerId) return;
+    flexDrag.lastY = e.clientY;
+    if (!flexDrag.active) {
+      var dx = e.clientX - flexDrag.startX;
+      var dy = e.clientY - flexDrag.startY;
+      if (dx * dx + dy * dy < 25) return; /* 살짝 흔들리기 전까지는 단순 탭으로 본다 */
+      activateFlexDrag();
+    }
+    if (e.cancelable) e.preventDefault();
+    updateFlexDropIndicator();
+  }, { passive: false });
+
+  document.addEventListener('pointerup', function(e) {
+    if (!flexDrag || e.pointerId !== flexDrag.pointerId) return;
+    endFlexDrag(true);
+  });
+
+  document.addEventListener('pointercancel', function(e) {
+    if (!flexDrag || e.pointerId !== flexDrag.pointerId) return;
+    endFlexDrag(false);
+  });
+
+  document.addEventListener('contextmenu', function(e) {
+    if (flexDrag && flexDrag.active) e.preventDefault();
   });
 
   /* ------------------------------------------------------------
